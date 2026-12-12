@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>旁路由运行面板</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--text:#1f2328;--muted:#6e7781;--line:#e5e7eb;--blue:#1f6feb;--green:#1a7f37;--orange:#d29922;--red:#cf222e}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 -apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(135deg,#1f6feb,#0b4fc7);color:#fff;padding:18px 22px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:20px;font-weight:650;letter-spacing:.3px}
+.sub{color:#dbe7ff;font-size:12px;margin-top:4px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.actions a,.actions button{color:#fff;background:rgba(255,255,255,.16);border:0;border-radius:8px;padding:7px 12px;font-size:13px;text-decoration:none;cursor:pointer}
+.actions a:hover,.actions button:hover{background:rgba(255,255,255,.26)}
+main{max-width:1120px;margin:0 auto;padding:16px}
+.card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.07);margin-bottom:14px}
+.gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px}
+.gauge-card{display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0}
+.gauge{width:132px;height:132px}
+.ring-bg{fill:none;stroke:#e9edf2;stroke-width:10}
+.ring{fill:none;stroke-width:10;stroke-linecap:round;stroke-dasharray:301.6;stroke-dashoffset:301.6;transition:stroke-dashoffset .6s}
+.gauge-val{font-size:22px;font-weight:650;margin-top:-8px}
+.gauge-label{color:var(--muted);font-size:12px;margin-top:2px}
+.numbers{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
+.numbers .card{margin:0;padding:14px}
+.numbers b{display:block;font-size:24px;color:var(--blue);font-weight:650;line-height:1.2}
+.numbers span{color:var(--muted);font-size:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.two .card{margin-bottom:14px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h2{font-size:15px;margin:0 0 10px;font-weight:600}
+.legend{color:var(--muted);font-size:12px;display:flex;gap:12px;align-items:center}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.legend .cpu{background:var(--blue)}.legend .mem{background:var(--green)}.legend .disk{background:var(--orange)}
+#trend{width:100%;height:220px;display:block}
+.services{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.svc{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.svc:last-child{border-bottom:0}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--red);flex:none}
+.dot.on{background:var(--green)}
+.svc .st{margin-left:auto;color:var(--red);font-size:12px}
+.svc .st.ok{color:var(--green)}
+.row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.row:last-child{border-bottom:0}
+.row .name{flex:1;min-width:0;word-break:break-all}
+.row .num{color:var(--muted);font-size:12px;white-space:nowrap}
+.bar{width:34%;height:6px;background:#eef2f7;border-radius:3px;overflow:hidden;flex:none}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:3px}
+.muted{color:var(--muted);font-size:12px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.quick a{display:inline-block;padding:8px 12px;background:#eef4ff;color:var(--blue);border-radius:8px;text-decoration:none;font-size:13px}
+.quick a:hover{background:#dfeaff}
+#dlq{margin-bottom:4px;word-break:break-all}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 0 24px}
+footer a{color:var(--blue);text-decoration:none}
+@media(max-width:760px){
+  .gauges{grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .gauge{width:96px;height:96px}
+  .gauge-val{font-size:18px}
+  .numbers{grid-template-columns:1fr 1fr}
+  .two{grid-template-columns:1fr}
+  .services{grid-template-columns:1fr}
+  .bar{width:28%}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>旁路由运行面板</h1>
+    <div class="sub" id="sub">加载中…</div>
+  </div>
+  <div class="actions">
+    <button onclick="load()">刷新</button>
+    <a href="/files">文件管理</a>
+    <a href="/bt">BT 下载</a>
+    <a href="/history">历史曲线</a>
+  </div>
+</header>
+<main>
+  <section class="gauges">
+    <div class="card gauge-card">
+      <svg class="gauge" viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="48"/><circle class="ring" id="gCpu" cx="60" cy="60" r="48" transform="rotate(-90 60 60)"/></svg>
+      <div class="gauge-val" id="cpuVal">--</div><div class="gauge-label">CPU</div>
+    </div>
+    <div class="card gauge-card">
+      <svg class="gauge" viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="48"/><circle class="ring" id="gMem" cx="60" cy="60" r="48" transform="rotate(-90 60 60)"/></svg>
+      <div class="gauge-val" id="memVal">--</div><div class="gauge-label">内存</div>
+    </div>
+    <div class="card gauge-card">
+      <svg class="gauge" viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="48"/><circle class="ring" id="gDisk" cx="60" cy="60" r="48" transform="rotate(-90 60 60)"/></svg>
+      <div class="gauge-val" id="diskVal">--</div><div class="gauge-label" id="diskLabel">U 盘</div>
+    </div>
+  </section>
+
+  <section class="numbers">
+    <div class="card"><b id="dnsTotal">--</b><span>DNS 查询</span></div>
+    <div class="card"><b id="dnsBlocked">--</b><span>拦截次数</span></div>
+    <div class="card"><b id="dnsRate">--</b><span>拦截率</span></div>
+    <div class="card"><b id="clients">--</b><span>活跃客户端</span></div>
+    <div class="card"><b id="queue">--</b><span>等待下载</span></div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>24 小时趋势</h2>
+      <div class="legend"><span><i class="cpu"></i>CPU</span><span><i class="mem"></i>内存</span><span><i class="disk"></i>U 盘</span></div>
+    </div>
+    <canvas id="trend"></canvas>
+  </section>
+
+  <section class="two">
+    <div class="card"><h2>服务状态</h2><div id="services" class="services"><div class="muted">加载中…</div></div></div>
+    <div class="card"><h2>下载队列</h2><div id="dlq" class="muted">加载中…</div><div class="quick"><a href="/files">文件管理</a><a href="/bt">BT 下载</a><a href="/history">历史曲线</a></div></div>
+  </section>
+
+  <section class="two">
+    <div class="card"><h2>被拦截域名 Top 10</h2><div id="topBlocked"><div class="muted">加载中…</div></div></div>
+    <div class="card"><h2>客户端 Top 10</h2><div id="topClients"><div class="muted">加载中…</div></div></div>
+  </section>
+
+  <section class="card"><h2>最近拦截</h2><div id="recent"><div class="muted">加载中…</div></div></section>
+
+  <footer>数据每 30 秒更新 · 仅内网访问 · <a href="/">刷新页面</a></footer>
+</main>
+<script>
+var COLORS={cpu:'#1f6feb',mem:'#1a7f37',disk:'#d29922'};
+var SVC={dnsmasq:'dnsmasq',inetd:'inetd',smbd:'SMB',minidlna:'DLNA',aria2:'aria2',dlqd:'下载队列',boa:'管理页'};
+function fmt(n){return Number(n||0).toLocaleString('zh-CN')}
+function fmtUptime(s){s=Number(s)||0;var d=Math.floor(s/86400),h=Math.floor((s%86400)/3600),m=Math.floor((s%3600)/60);if(d)return d+' 天 '+h+' 小时';if(h)return h+' 小时 '+m+' 分';return m+' 分钟'}
+function setGauge(id,val,color){var el=document.getElementById(id);if(!el)return;var c=2*Math.PI*48;var p=Math.max(0,Math.min(100,Number(val)||0));el.style.strokeDashoffset=c*(1-p/100);el.style.stroke=color}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function load(){
+ fetch('/api/stats?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(render).catch(function(){document.getElementById('sub').textContent='统计接口不可用'})
+}
+function render(d){
+ if(!d||!d.ready){document.getElementById('sub').textContent='统计缓存生成中…';return}
+ document.getElementById('sub').textContent='运行 '+fmtUptime(d.uptime)+' · 更新 '+d.now+' · 负载 '+(d.load||'--')+' · '+d.cores+' 核';
+ setGauge('gCpu',d.cpu,COLORS.cpu);setGauge('gMem',d.mem_pct,COLORS.mem);setGauge('gDisk',d.disk_pct,COLORS.disk);
+ document.getElementById('cpuVal').textContent=(d.cpu||0)+'%';
+ document.getElementById('memVal').textContent=(d.mem_pct||0)+'%';
+ document.getElementById('diskVal').textContent=(d.disk_pct||0)+'%';
+ document.getElementById('diskLabel').textContent=d.disk_label||'U 盘';
+ document.getElementById('dnsTotal').textContent=fmt(d.dns&&d.dns.dns_total);
+ document.getElementById('dnsBlocked').textContent=fmt(d.dns&&d.dns.dns_blocked);
+ document.getElementById('dnsRate').textContent=(d.dns&&d.dns.dns_rate!==undefined?d.dns.dns_rate:0)+'%';
+ document.getElementById('clients').textContent=fmt(d.dns&&d.dns.clients);
+ document.getElementById('queue').textContent=fmt(d.dlq&&d.dlq.queue);
+ renderServices(d.services||{});
+ renderTopBlocked((d.dns&&d.dns.top_blocked)||[]);
+ renderTopClients((d.dns&&d.dns.top_clients)||[]);
+ renderRecent((d.dns&&d.dns.recent)||[]);
+ document.getElementById('dlq').textContent=(d.dlq&&d.dlq.current)?('正在下载：'+d.dlq.current):'当前空闲';
+ drawTrend(d.history||[]);
+}
+function renderServices(s){
+ var box=document.getElementById('services');box.innerHTML='';
+ Object.keys(SVC).forEach(function(k){
+  var row=el('div','svc');row.appendChild(el('span','dot'+(s[k]?' on':'')));
+  row.appendChild(el('span','name',SVC[k]));row.appendChild(el('span','st'+(s[k]?' ok':''),s[k]?'运行':'停止'));box.appendChild(row);
+ });
+}
+function renderTopBlocked(a){
+ var box=document.getElementById('topBlocked');box.innerHTML='';
+ if(!a.length){box.appendChild(el('div','muted','暂无数据'));return}
+ var max=Math.max.apply(null,a.map(function(x){return x.n}))||1;
+ a.forEach(function(x){var row=el('div','row');row.appendChild(el('span','name',x.d));row.appendChild(el('span','num',fmt(x.n)));
+  var bar=el('div','bar');var fill=el('i');fill.style.width=(x.n/max*100)+'%';bar.appendChild(fill);row.appendChild(bar);box.appendChild(row)});
+}
+function renderTopClients(a){
+ var box=document.getElementById('topClients');box.innerHTML='';
+ if(!a.length){box.appendChild(el('div','muted','暂无数据'));return}
+ a.forEach(function(x){var row=el('div','row');row.appendChild(el('span','name',x.ip));row.appendChild(el('span','num',fmt(x.q)+' 查询'));row.appendChild(el('span','num',fmt(x.b)+' 拦截'));box.appendChild(row)});
+}
+function renderRecent(a){
+ var box=document.getElementById('recent');box.innerHTML='';
+ if(!a.length){box.appendChild(el('div','muted','暂无拦截记录'));return}
+ for(var i=a.length-1;i>=0;i--){var x=a[i];var row=el('div','row');row.appendChild(el('span','num',x.t));row.appendChild(el('span','name',x.d));row.appendChild(el('span','num',x.ip||'-'));box.appendChild(row)}
+}
+function drawTrend(hist){
+ var c=document.getElementById('trend');if(!c)return;
+ var dpr=window.devicePixelRatio||1,w=c.clientWidth||600,h=220;
+ c.width=w*dpr;c.height=h*dpr;var g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+ var pad={l:36,r:10,t:12,b:24},W=w-pad.l-pad.r,H=h-pad.t-pad.b;
+ var now=Date.now()/1000,from=now-24*3600;
+ var d=(hist||[]).filter(function(x){return x[0]>=from});
+ window.__lastHist=hist||[];
+ if(d.length<2){g.fillStyle='#888';g.font='13px sans-serif';g.fillText('采样中，至少需要两个点才能画曲线',pad.l,pad.t+H/2);return}
+ g.strokeStyle='#e5e7eb';g.fillStyle='#888';g.font='11px sans-serif';
+ for(var v=0;v<=100;v+=25){var y=pad.t+H-v/100*H;g.beginPath();g.moveTo(pad.l,y);g.lineTo(pad.l+W,y);g.stroke();g.fillText(v+'%',4,y+3)}
+ function tf(ts){var dt=new Date(ts*1000);function p(n){return(n<10?'0':'')+n}return p(dt.getHours())+':'+p(dt.getMinutes())}
+ g.fillText(tf(from),pad.l,pad.t+H+18);g.textAlign='right';g.fillText(tf(now),pad.l+W,pad.t+H+18);g.textAlign='left';
+ var series=[{i:1,c:COLORS.cpu},{i:2,c:COLORS.mem},{i:3,c:COLORS.disk}];
+ series.forEach(function(s){g.strokeStyle=s.c;g.lineWidth=2;g.beginPath();for(var i=0;i<d.length;i++){var x=pad.l+(d[i][0]-from)/(now-from||1)*W;var y=pad.t+H-d[i][s.i]/100*H;if(i===0)g.moveTo(x,y);else g.lineTo(x,y)}g.stroke()});
+}
+load();setInterval(load,30000);
+window.addEventListener('resize',function(){if(window.__lastHist)drawTrend(window.__lastHist)});
+</script>
+</body>
+</html>

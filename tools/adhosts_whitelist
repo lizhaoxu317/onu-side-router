@@ -1,0 +1,8 @@
+# 功能域名白名单（每行一个，子域也放行）
+update.pan.baidu.com
+staticsns.cdn.bcebos.com
+crl.microsoft.com
+nexus.officeapps.live.com
+nexusrules.officeapps.live.com
+cc.map.qq.com
+whoami.akamai.net
