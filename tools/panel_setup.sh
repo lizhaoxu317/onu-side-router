@@ -43,12 +43,21 @@ if [ -z "$DP" ]; then
 fi
 
 # ---------- 3) 日志轮转（2MB） ----------
+# 历史遗留的大文件先清掉（旧版本轮转后 dnsmasq 仍写旧 inode）
+if [ -f "$LOG.1" ]; then
+  SZ1=$(wc -c < "$LOG.1" 2>/dev/null)
+  [ -n "$SZ1" ] || SZ1=0
+  [ "$SZ1" -gt 4194304 ] && rm -f "$LOG.1"
+fi
 SZ=$(wc -c < "$LOG" 2>/dev/null)
 [ -n "$SZ" ] || SZ=0
 if [ "$SZ" -gt 2097152 ]; then
+  # dnsmasq 2.45 收到 HUP 不会重新打开日志文件，必须重启才能切换
+  killall dnsmasq 2>/dev/null
+  sleep 1
   mv -f "$LOG" "$LOG.1"
-  killall -HUP dnsmasq 2>/dev/null
-  touch "$LOG" 2>/dev/null
+  : > "$LOG"
+  /bin/dnsmasq -C "$CFG" -r /var/resolv.conf --log-facility="$LOG"
 fi
 
 # ---------- 4) 下载队列目录 ----------
