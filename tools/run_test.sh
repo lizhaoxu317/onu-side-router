@@ -60,6 +60,7 @@ else
 fi
 run_limited 60 /var/config/aria2_setup.sh
 run_limited 30 /var/config/smb_setup.sh
+run_limited 180 /var/config/gh_hosts.sh
 ps | grep -q '[d]lqd.sh' || ( /var/config/dlqd.sh & )
 pidof dnsmasq >/dev/null || /bin/dnsmasq -C /var/dnsmasq.conf -r /var/resolv.conf --log-facility=/var/tmp/dnsq.log
 pidof inetd >/dev/null || /bin/inetd

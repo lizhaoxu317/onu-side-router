@@ -26,6 +26,7 @@
 - 文件共享：FTP（2121）、SMB1、DLNA，供电视、手机和旧设备访问。
 - 历史数据：每 5 分钟采样 CPU、内存、U 盘占用，归档到 `/var/config/history.tsv`，网页绘制曲线。
 - 远程访问：内网穿透客户端开机自启，仅限本人使用。
+- GitHub 入口维护：每 6 小时拉取 GitHub520 候选 IP，逐个验证 HTTPS 与内容后写入 `/var/tmp/gh_hosts.txt`，由 `/hosts` 接口提供给局域网内的电脑更新本机 hosts。
 
 ## 架构
 
@@ -45,7 +46,8 @@
    log-queries                    ├─ /            面板
         │                         ├─ /files       U 盘管理 + Range 播放
    /var/tmp/dnsq.log ──30s──>     ├─ /history     历史曲线
-        │                         └─ /dl          aria2 RPC 转发
+        │                         ├─ /dl          aria2 RPC 转发
+        │                         └─ /hosts       GitHub 可用 IP 列表
    statsd.sh ──> /var/tmp/stats.json ──> dashboard.html
         │
    history_sampler.sh ──> /var/config/history.tsv（持久分区）
@@ -80,6 +82,8 @@ tools/
   run_test.sh             看门狗：幂等自愈 + 超时保护
   auto_update.sh          黑名单自动更新（校时、下载、合并、白名单、重载）
   adhosts_whitelist       白名单示例
+  gh_hosts.sh             GitHub 可用 IP 维护（6 小时节流、逐 IP 验证）
+  update_github_hosts.ps1 电脑端：拉取列表并更新本机 hosts（可选）
 docs/
   部署与复现.md           条件判断、替换项、分阶段部署、故障档案与排错
 ```

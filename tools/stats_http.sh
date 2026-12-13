@@ -36,6 +36,12 @@ case "$path" in
     printf 'HTTP/1.0 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-cache\r\nConnection: close\r\nContent-Length: %d\r\n\r\n%s' "$(printf '%s' "$body" | wc -c)" "$body"
     exit 0
     ;;
+  /hosts|/hosts\?*)
+    f=/var/tmp/gh_hosts.txt
+    if [ -f "$f" ]; then body=$(cat "$f"); else body='# not ready'; fi
+    printf 'HTTP/1.0 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nCache-Control: no-cache\r\nConnection: close\r\nContent-Length: %d\r\n\r\n%s' "$(printf '%s' "$body" | wc -c)" "$body"
+    exit 0
+    ;;
   /|/index.html|/\?*|/index.html\?*)
     if [ -f /var/config/dashboard.html ]; then
       printf 'HTTP/1.0 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n'
